@@ -1,0 +1,82 @@
+name: fish-gratis
+
+# Vigia o modelo gratuito do Fish Audio (s2.1-pro-free), prometido ate 30/11/2026 e ainda ativo em 01/12.
+# Todo dia as 8h (SP) gera uma frase curta com ele. Se falhar 3 vezes seguidas com erro de acesso (4xx, nao rede),
+# avisa UMA vez no Slack Data Dux (#n8n-alertas) e desliga este workflow. A troca para o s1 e feita pelo Marcelo,
+# nao automaticamente. Teste do aviso: rodar manualmente com "teste" = true (manda a mensagem e nao desliga nada).
+on:
+  schedule:
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: "Simular a falha e mandar o aviso de teste"
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Testar o modelo gratuito
+        id: teste
+        env:
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+          SLACK_TOKEN: ${{ secrets.SLACK_DATADUX_BOT_TOKEN }}
+          TESTE: ${{ inputs.teste }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request, urllib.error
+          def tts():
+              body = {"text": "Teste.", "reference_id": "bf322df2096a46f18c579d0baa36f41d", "format": "mp3"}
+              req = urllib.request.Request("https://api.fish.audio/v1/tts", json.dumps(body).encode(), {
+                  "Authorization": "Bearer " + os.environ["FISH_API_KEY"], "Content-Type": "application/json",
+                  "model": "s2.1-pro-free"})
+              try:
+                  urllib.request.urlopen(req, timeout=60).read()
+                  return 200, "ok"
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode()[:200]
+              except Exception as e:
+                  return 0, repr(e)[:200]
+          teste = os.environ.get("TESTE") == "true"
+          if teste:
+              codigo, msg, desligado = 403, "simulacao", True
+          else:
+              falhas = []
+              for i in range(3):
+                  codigo, msg = tts()
+                  if codigo == 200:
+                      print("s2.1-pro-free segue gratuito e funcionando")
+                      break
+                  falhas.append((codigo, msg))
+                  print("falha", i + 1, codigo, msg)
+                  time.sleep(60)
+              desligado = len(falhas) == 3 and all(400 <= c < 500 and c != 429 for c, _ in falhas)
+              if len(falhas) == 3 and not desligado:
+                  print("falhas por rede/instabilidade, nao conta como desligado:", falhas)
+          if desligado:
+              txt = ((":test_tube: *TESTE do aviso* " if teste else ":rotating_light: ") +
+                     "*Fish Audio: o modelo gratuito s2.1-pro-free parou de responder* (HTTP " + str(codigo) + ": " + msg[:120] +
+                     "). Hora de passar os canais para o *s1*: chama o Claude para fazer a troca. Dustlight ja cai sozinho no s1; "
+                     "Resumo de FIIs do Trix cai no edge-tts; Marcelo FIIs e Bem-vindo podem falhar ate a troca.")
+              req = urllib.request.Request("https://slack.com/api/chat.postMessage",
+                  json.dumps({"channel": "C0CEWMUD90S", "text": txt}).encode(),
+                  {"Authorization": "Bearer " + os.environ["SLACK_TOKEN"], "Content-Type": "application/json; charset=utf-8"})
+              r = json.load(urllib.request.urlopen(req, timeout=60))
+              print("slack:", r.get("ok"), r.get("error"))
+              if not r.get("ok"):
+                  raise SystemExit("aviso no Slack falhou: " + str(r.get("error")))
+              if not teste:
+                  open(os.environ["GITHUB_OUTPUT"], "a").write("desligar=1\n")
+          PY
+
+      - name: Desligar este workflow (aviso ja foi dado)
+        if: steps.teste.outputs.desligar == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable fish-gratis.yml -R "$GITHUB_REPOSITORY"
