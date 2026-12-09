@@ -62,8 +62,7 @@ jobs:
           if desligado:
               txt = ((":test_tube: *TESTE do aviso* " if teste else ":rotating_light: ") +
                      "*Fish Audio: o modelo gratuito s2.1-pro-free parou de responder* (HTTP " + str(codigo) + ": " + msg[:120] +
-                     "). Hora de passar os canais para o *s1*: chama o Claude para fazer a troca. Dustlight ja cai sozinho no s1; "
-                     "Resumo de FIIs do Trix cai no edge-tts; Marcelo FIIs e Bem-vindo podem falhar ate a troca.")
+                     "). Hora de passar os canais para o *s1*: chama o Claude para fazer a troca. Dustlight ja cai sozinho no s1; ")
               req = urllib.request.Request("https://slack.com/api/chat.postMessage",
                   json.dumps({"channel": "C0CEWMUD90S", "text": txt}).encode(),
                   {"Authorization": "Bearer " + os.environ["SLACK_TOKEN"], "Content-Type": "application/json; charset=utf-8"})
