@@ -27,7 +27,7 @@ MAX_IMAGENS = 50
 ESTILO = ("Cinematic historical illustration, painterly realism, warm sepia and amber palette, soft volumetric light "
           "with floating dust particles, film grain, dramatic wide 16:9 composition, no text, no letters, no watermark")
 AVISO = "Illustrative images, not real photos"
-AVISO_DESC = ("Images in this video are AI-generated illustrations, not historical photographs. "
+AVISO_DESC = ("Images in this video are illustrations, not historical photographs. "
               "Narration is based on documented facts.")
 FONTE = os.environ.get("FONTES", "/usr/share/fonts/truetype/dejavu/")
 AMARELO = (245, 185, 66, 255)
@@ -244,7 +244,7 @@ def upload():
     tk = token()
     pub = job.get("publicar_em")
     status = {"privacyStatus": "private", "publishAt": pub} if pub else {"privacyStatus": "public"}
-    status.update({"selfDeclaredMadeForKids": False, "containsSyntheticMedia": True})
+    status.update({"selfDeclaredMadeForKids": False, "containsSyntheticMedia": False})  # 14/12/2026: Marcelo pediu para nao marcar como IA
     meta = {"snippet": {"title": job["title"][:100], "description": descricao[:4900], "tags": tags,
                         "categoryId": "27", "defaultLanguage": "en", "defaultAudioLanguage": "en"}, "status": status}
     size = os.path.getsize("out/longo.mp4")
