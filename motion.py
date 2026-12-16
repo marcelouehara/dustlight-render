@@ -19,6 +19,7 @@ os.environ.setdefault("MARCA", "dustlight")
 sys.path.insert(0, os.path.abspath("motor"))
 import comum as cm  # noqa: E402
 import geo_hf as g  # noqa: E402
+import capa_ia  # noqa: E402
 
 MAX_CENAS = 56
 VOZ = "bf322df2096a46f18c579d0baa36f41d"  # Adrian
@@ -53,7 +54,9 @@ res["capitulos"] = marcas
 # capa: texto grande + silhueta do pais (ou so o texto, se a historia nao tiver pais)
 CAPA = os.path.abspath("work/capa")
 os.makedirs(CAPA, exist_ok=True)
-open(f"{CAPA}/index.html", "w").write(g.capa_html(job.get("thumb_text") or job["title"], job.get("thumb_paises") or []))
+# capa com ilustracao do tema (kie); se a IA falhar, a capa antiga
+if not capa_ia.gerar("dustlight", job, CAPA):
+    open(f"{CAPA}/index.html", "w").write(g.capa_html(job.get("thumb_text") or job["title"], job.get("thumb_paises") or []))
 shutil.copy(f"{PROJ}/hyperframes.json", f"{CAPA}/hyperframes.json")
 cm.run(*cm.HF, "snapshot", CAPA, "--at", "0.5", "--no-end", "-o", os.path.abspath("work/capa_snap"), quiet=False)
 png = next(os.path.join(dp, f) for dp, _, fs in os.walk("work/capa_snap") for f in fs if f.endswith(".png"))
