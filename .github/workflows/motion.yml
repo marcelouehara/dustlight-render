@@ -23,6 +23,8 @@ jobs:
         with:
           repository: marcelouehara/duxmundi-render
           path: motor
+          # previa de motor novo: o n8n manda client_payload.ref (branch); sem ref = main
+          ref: ${{ github.event.client_payload.ref || 'main' }}
 
       - uses: actions/setup-node@v4
         with:
@@ -53,6 +55,8 @@ jobs:
           JOB: ${{ toJson(github.event.client_payload.job) }}
           MARCA: dustlight
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           KIE_API_KEY: ${{ secrets.KIE_API_KEY }}
           WAVESPEED_API_KEY: ${{ secrets.WAVESPEED_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
