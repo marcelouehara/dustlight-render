@@ -69,13 +69,21 @@ descricao = (CTA_EBOOK + "\n\n" + job["youtube_description"] + "\n\n" + "\n".joi
              + ("\n\nSources: Wikipedia (" + fontes + ")" if fontes else "") + "\n\n" + " ".join("#" + x.replace(" ", "") for x in tags[:5]))
 res["descricao"] = descricao
 
+# outros idiomas (31/12/2026, pedido do Marcelo): titulo/descricao em PT e ES pela API + faixas de audio para o Studio
+trad = {}
+if not teste and not previa:
+    import traducao
+    trad, novas = traducao.tudo(job, "en", ["pt", "es"], PROJ, duracoes, total, marcas)
+    for lg in novas:
+        res[f"faixa_{lg}"] = True
+
 if teste:
     res["url"] = "(teste: nao subiu no YouTube; mp4 nos artefatos do Actions)"
 elif os.environ.get("SEM_UPLOAD"):
     res["url"] = "(local: sem upload)"
 else:
     res.update(cm.upload("out/longo.mp4", job["title"], descricao, tags, None if previa else job.get("publicar_em"),
-                         "out/thumb.jpg", nao_listado=previa))
+                         "out/thumb.jpg", trad or None, nao_listado=previa))
 with open("out/longo.json", "w") as f:
     json.dump(res, f, ensure_ascii=False, indent=1)
 print(json.dumps(res, ensure_ascii=False))

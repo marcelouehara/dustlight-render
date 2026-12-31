@@ -55,6 +55,7 @@ jobs:
           JOB: ${{ toJson(github.event.client_payload.job) }}
           MARCA: dustlight
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           KIE_API_KEY: ${{ secrets.KIE_API_KEY }}
@@ -75,6 +76,8 @@ jobs:
           path: |
             out/longo.json
             out/thumb.jpg
+            out/faixa_pt.mp3
+            out/faixa_es.mp3
           if-no-files-found: ignore
 
       - name: Guardar video de teste
@@ -123,6 +126,9 @@ jobs:
                   sh("rm -rf /tmp/pub/.git")
               if os.path.exists("res/thumb.jpg"):
                   shutil.copy("res/thumb.jpg", f"/tmp/pub/longo-{job['id']}.jpg")
+              for lg in ("pt", "es"):
+                  if os.path.exists(f"res/faixa_{lg}.mp3"):
+                      shutil.copy(f"res/faixa_{lg}.mp3", f"/tmp/pub/longo-{job['id']}-{lg}.mp3")
               # previa nao entra no historico (nao foi publicada de verdade)
               if subido and not previa:
                   path = "/tmp/pub/longo_historico.csv"
@@ -144,6 +150,10 @@ jobs:
           elif subido:
               txt = (f":clapper: *Dustlight Films* video longo (motion) agendado ({r.get('publicar_em') or 'agora'} UTC): {r['title']} ({dd(r.get('duracao'))} min)\n"
                      f"Video: {r['url']}\nCapa: {pub}longo-{job['id']}.jpg | capa: {r.get('capa')}")
+              if r.get("faixa_pt"):
+                  txt += f"\n:flag-br: Faixa em portugues para subir no Studio (Idiomas > Adicionar idioma > Portugues > Audio): {pub}longo-{job['id']}-pt.mp3"
+              if r.get("faixa_es"):
+                  txt += f"\n:flag-es: Faixa em espanhol (Idiomas > Adicionar idioma > Espanhol > Audio): {pub}longo-{job['id']}-es.mp3"
           elif ok and r.get("teste"):
               txt = f":test_tube: *Dustlight Films* longo motion de TESTE pronto: {r['title']} ({dd(r.get('duracao'))} min). mp4 nos artefatos: {os.environ['RUN_URL']}"
           else:
